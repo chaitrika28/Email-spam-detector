@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body {
+            background: #0f172a;
+            color: white;
+            font-family: Arial;
+            text-align: center;
+            padding-top: 50px;
+        }
+
+        input, textarea {
+            width: 300px;
+            padding: 10px;
+            margin: 10px;
+            border-radius: 8px;
+            border: none;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            background: red;
+            color: white;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<h2>Compose Email</h2>
+
+<form method="post">
+    {% csrf_token %}
+    <input type="text" name="subject" placeholder="Subject"><br>
+    <textarea name="body" placeholder="Write email..."></textarea><br>
+    <button type="submit">Check</button>
+</form>
+
+{% if prediction %}
+    <h3>{{ prediction }}</h3>
+    <p>{{ confidence }}%</p>
+{% endif %}
+
+</body>
+</html>

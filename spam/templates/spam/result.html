@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body {
+            background: #0f172a;
+            color: white;
+            font-family: Arial;
+            padding: 30px;
+        }
+
+        .card {
+            background: #1e293b;
+            padding: 25px;
+            border-radius: 10px;
+        }
+
+        .spam { color: red; }
+        .ham { color: lightgreen; }
+    </style>
+</head>
+<body>
+
+<a href="/" style="color:white;">⬅ Back</a>
+
+<div class="card">
+    <h2>{{ email.subject }}</h2>
+    <p>{{ email.body }}</p>
+
+    <h3 class="{% if prediction == 'spam' %}spam{% else %}ham{% endif %}">
+        {{ prediction|upper }}
+    </h3>
+
+    <p>Confidence: {{ confidence }}%</p>
+</div>
+
+</body>
+</html>

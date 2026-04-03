@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Email Spam Detector</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0a0a0f;
+      --card:      #13131a;
+      --border:    #2a2a3a;
+      --accent:    #ff4d6d;
+      --safe:      #00e5a0;
+      --text:      #e8e8f0;
+      --muted:     #6b6b80;
+      --mono:      'Space Mono', monospace;
+      --sans:      'DM Sans', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(255,77,109,0.12), transparent),
+        radial-gradient(ellipse 60% 40% at 80% 100%, rgba(0,229,160,0.06), transparent);
+    }
+
+    /* ── Header ── */
+    header {
+      text-align: center;
+      margin-bottom: 3rem;
+      animation: fadeDown 0.7s ease both;
+    }
+
+    .badge {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 0.3rem 0.8rem;
+      border-radius: 2px;
+      margin-bottom: 1.2rem;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      font-family: var(--mono);
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    h1 span {
+      color: var(--accent);
+    }
+
+    .subtitle {
+      margin-top: 0.8rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-weight: 300;
+    }
+
+    /* ── Card ── */
+    .card {
+      width: 100%;
+      max-width: 680px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2.5rem;
+      animation: fadeUp 0.7s ease 0.15s both;
+    }
+
+    label {
+      display: block;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.15em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+    }
+
+    textarea {
+      width: 100%;
+      height: 200px;
+      background: #0d0d14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 0.95rem;
+      line-height: 1.6;
+      padding: 1rem 1.2rem;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+    }
+
+    textarea::placeholder {
+      color: var(--muted);
+    }
+
+    .char-count {
+      text-align: right;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 0.4rem;
+      font-family: var(--mono);
+    }
+
+    /* ── Button ── */
+    button {
+      width: 100%;
+      margin-top: 1.5rem;
+      padding: 1rem;
+      background: var(--accent);
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    button:hover  { opacity: 0.9; }
+    button:active { transform: scale(0.99); }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-text, .btn-loader { transition: opacity 0.2s; }
+    .btn-loader {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+    }
+
+    button.loading .btn-text   { opacity: 0; }
+    button.loading .btn-loader { opacity: 1; }
+
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    /* ── Result ── */
+    .result {
+      margin-top: 1.8rem;
+      border-radius: 10px;
+      padding: 1.5rem 1.8rem;
+      display: none;
+      animation: fadeUp 0.4s ease both;
+      border: 1px solid;
+    }
+
+    .result.spam {
+      background: rgba(255, 77, 109, 0.08);
+      border-color: rgba(255, 77, 109, 0.4);
+    }
+
+    .result.ham {
+      background: rgba(0, 229, 160, 0.07);
+      border-color: rgba(0, 229, 160, 0.35);
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .result-icon {
+      font-size: 1.6rem;
+    }
+
+    .result-label {
+      font-family: var(--mono);
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+
+    .spam  .result-label { color: var(--accent); }
+    .ham   .result-label { color: var(--safe); }
+
+    .result-desc {
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* ── Confidence bar ── */
+    .conf-wrap {
+      margin-top: 1rem;
+    }
+
+    .conf-label {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+    }
+
+    .conf-bar-bg {
+      height: 6px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .conf-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      width: 0%;
+      transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .spam .conf-bar-fill { background: var(--accent); }
+    .ham  .conf-bar-fill { background: var(--safe); }
+
+    /* ── Error ── */
+    .error-msg {
+      margin-top: 1rem;
+      color: #ffb347;
+      font-size: 0.85rem;
+      font-family: var(--mono);
+      display: none;
+    }
+
+    /* ── Footer ── */
+    footer {
+      margin-top: 2.5rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-family: var(--mono);
+      animation: fadeUp 0.7s ease 0.3s both;
+    }
+
+    /* ── Animations ── */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="badge">ML-Powered · Naive Bayes · TF-IDF</div>
+    <h1>Email <span>Spam</span><br>Detector</h1>
+    <p class="subtitle">Paste any email content below and let the model decide.</p>
+  </header>
+
+  <div class="card">
+    <label for="emailInput">Email Content</label>
+    <textarea
+      id="emailInput"
+      placeholder="Paste your email text here — subject line, body, anything..."
+    ></textarea>
+    <div class="char-count"><span id="charCount">0</span> characters</div>
+
+    <button id="analyzeBtn" onclick="analyzeEmail()">
+      <span class="btn-text">Analyze Email</span>
+      <span class="btn-loader"><div class="spinner"></div></span>
+    </button>
+
+    <div class="error-msg" id="errorMsg"></div>
+
+    <div class="result" id="result">
+      <div class="result-header">
+        <span class="result-icon" id="resultIcon"></span>
+        <span class="result-label" id="resultLabel"></span>
+      </div>
+      <p class="result-desc" id="resultDesc"></p>
+      <div class="conf-wrap">
+        <div class="conf-label">
+          <span>Confidence</span>
+          <span id="confValue">0%</span>
+        </div>
+        <div class="conf-bar-bg">
+          <div class="conf-bar-fill" id="confBar"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Built with Django · scikit-learn · TF-IDF
+          Made by Chaitrika
+  </footer>
+ 
+
+  <script>
+    // Character counter
+    const textarea = document.getElementById('emailInput');
+    textarea.addEventListener('input', () => {
+      document.getElementById('charCount').textContent = textarea.value.length;
+    });
+
+    async function analyzeEmail() {
+      const message = textarea.value.trim();
+      const btn     = document.getElementById('analyzeBtn');
+      const result  = document.getElementById('result');
+      const errMsg  = document.getElementById('errorMsg');
+
+      // Reset
+      errMsg.style.display  = 'none';
+      result.style.display  = 'none';
+
+      if (!message) {
+        errMsg.textContent    = '⚠ Please paste an email before analyzing.';
+        errMsg.style.display  = 'block';
+        return;
+      }
+
+      // Loading state
+      btn.classList.add('loading');
+      btn.disabled = true;
+
+      try {
+        const res  = await fetch('/predict/', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({ message })
+        });
+
+        const data = await res.json();
+
+        if (data.error) {
+          errMsg.textContent   = '⚠ ' + data.error;
+          errMsg.style.display = 'block';
+          return;
+        }
+
+        // Show result
+        const isSpam = data.is_spam;
+
+        result.className = 'result ' + (isSpam ? 'spam' : 'ham');
+        document.getElementById('resultIcon').textContent  = isSpam ? '🚨' : '✅';
+        document.getElementById('resultLabel').textContent = isSpam ? 'SPAM DETECTED' : 'LOOKS SAFE';
+        document.getElementById('resultDesc').textContent  = isSpam
+          ? 'This email shows strong indicators of spam. Avoid clicking any links or sharing personal information.'
+          : 'This email appears to be legitimate. No spam patterns detected.';
+
+        document.getElementById('confValue').textContent = data.confidence + '%';
+
+        result.style.display = 'flex';
+        result.style.flexDirection = 'column';
+
+        // Animate confidence bar after display
+        setTimeout(() => {
+          document.getElementById('confBar').style.width = data.confidence + '%';
+        }, 50);
+
+      } catch (err) {
+        errMsg.textContent   = '⚠ Server error. Make sure Django is running.';
+        errMsg.style.display = 'block';
+      } finally {
+        btn.classList.remove('loading');
+        btn.disabled = false;
+      }
+    }
+
+    // Allow Ctrl+Enter to submit
+    textarea.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.key === 'Enter') analyzeEmail();
+    });
+  </script>
+
+</body>
+</html>
